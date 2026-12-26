@@ -1,0 +1,4 @@
+# Real API keys live here. config.example.js is the committed template.
+config.local.js
+
+.DS_Store

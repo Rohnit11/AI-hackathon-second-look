@@ -1,0 +1,86 @@
+{
+  "manifest_version": 3,
+  "name": "SecondLook",
+  "version": "0.2.1",
+  "description": "Finds second-hand alternatives to the garment you are looking at. Ranking runs locally; Gemini only re-ranks when it can.",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "*://*.zara.com/*",
+    "*://*.hm.com/*",
+    "*://*.mango.com/*",
+    "*://*.uniqlo.com/*",
+    "*://*.asos.com/*",
+    "*://*.amazon.fr/*",
+    "*://*.nike.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open SecondLook",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel/panel.html"
+  },
+  "options_ui": {
+    "page": "settings/settings.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.zara.com/*",
+        "*://*.hm.com/*",
+        "*://*.mango.com/*",
+        "*://*.uniqlo.com/*",
+        "*://*.asos.com/*",
+        "*://*.amazon.fr/*",
+        "*://*.nike.com/*"
+      ],
+      "js": [
+        "content/variant.js",
+        "content/extract.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "data/listings.json"
+      ],
+      "matches": [
+        "*://*.zara.com/*",
+        "*://*.hm.com/*",
+        "*://*.mango.com/*",
+        "*://*.uniqlo.com/*",
+        "*://*.asos.com/*",
+        "*://*.amazon.fr/*",
+        "*://*.nike.com/*"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

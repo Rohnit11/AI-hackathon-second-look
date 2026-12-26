@@ -1,3 +1,23 @@
+# SecondLook
+
+A Chrome extension that spots the garment you are viewing on a shop's product
+page and shows second-hand alternatives. Built as a prototype for an AI
+waste-fighting hackathon at HEC Paris. The catalogue is hand-seeded demo data,
+and links go to marketplace search pages rather than specific items.
+
+## Try the extension
+
+Needs Chrome 114 or later.
+
+1. Click **Code → Download ZIP** on this page and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `SecondLook` folder.
+4. Open a product page on Zara, H&M or Mango and click the SecondLook icon.
+
+Ranking runs locally without an API key. For the optional Gemini re-ranking, add
+your own [free key](https://aistudio.google.com/apikey) in the extension's
+Options page. More detail is in [SecondLook/README.md](SecondLook/README.md).
+
 # resale-data
 
 Second-hand fashion listing data for testing product matching: a synthetic seed

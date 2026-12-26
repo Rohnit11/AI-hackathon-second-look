@@ -1,0 +1,639 @@
+/*
+ * panel.css — the panel from prototype.html, rebuilt for chrome.sidePanel.
+ *
+ * WHAT CARRIES OVER FROM THE SPEC
+ *   - 380px design width, full viewport height
+ *   - own vertical scroll on .results; header and impact footer stay pinned
+ *   - border-radius: 0, left border only
+ *   - staggered card entrance on `fill-mode: backwards`
+ *   - prefers-reduced-motion
+ *
+ * WHAT CHROME'S DOCKING MAKES MOOT — dropped deliberately, not overlooked:
+ *
+ *   margin-right page push
+ *     The spec pushed the page across so the panel never covered content.
+ *     Chrome's side panel is docked beside the viewport, not drawn on top of
+ *     it: the page is already reflowed into the remaining width by the
+ *     browser. Setting margin-right on anything here would indent the panel
+ *     inside its own dock, not move the page. An extension cannot touch the
+ *     host page's layout from a side panel at all.
+ *
+ *   48px collapse tab, body.panel-collapsed, translateX(100%)
+ *     There is nowhere to render it. The collapsed tab lived outside the panel,
+ *     on the page; a side panel has no presence outside its own dock, and
+ *     Chrome owns opening and closing it through the toolbar icon and the side
+ *     panel's own header. Sliding this document to translateX(100%) would
+ *     leave an empty dock, not a tab. The match count that the tab carried
+ *     moved into the header badge, which is the one part of it worth keeping.
+ *
+ *   sub-900px overlay with an rgba(16,18,22,.42) backdrop
+ *     The backdrop existed to dim the page underneath when the panel stopped
+ *     pushing and started covering. Nothing is underneath a side panel — it is
+ *     a separate top-level document — so there is nothing to dim. The narrow
+ *     breakpoint below is a different thing wearing the same number: the user
+ *     can drag a side panel narrower than the 380px design width, and the
+ *     layout has to survive that.
+ *
+ *   380px as a fixed width
+ *     Kept as the design target and as a max-width on the content, but the
+ *     panel's actual width belongs to the user's drag handle. Everything is
+ *     fluid underneath.
+ *
+ *   The entrance animation keeps `fill-mode: backwards` even though the reason
+ *   the spec gave for it (a `both` end-state outranking the collapse transform)
+ *   no longer applies. It is still the correct fill for a staggered delay: the
+ *   card must be invisible during its delay, not painted then yanked.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --panel-w: 380px;
+
+  --ink: #101216;
+  --ink-2: #4a5058;
+  --ink-3: #7b828c;
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --line: #e3e6ea;
+  --line-2: #eef0f3;
+
+  --exact: #15803d;
+  --exact-bg: #dcfce7;
+  --colour: #a16207;
+  --colour-bg: #fef3c7;
+  --close: #55606d;
+  --close-bg: #eceff3;
+
+  --accent: #16a34a;
+  --save: #0f766e;
+
+  --radius: 10px;
+  --pad: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eef1f5;
+    --ink-2: #a7aeb8;
+    --ink-3: #7c848f;
+    --surface: #101216;
+    --surface-2: #181b21;
+    --line: #262a31;
+    --line-2: #1e222a;
+
+    --exact: #4ade80;
+    --exact-bg: #10281a;
+    --colour: #fbbf24;
+    --colour-bg: #2a2110;
+    --close: #9aa3ae;
+    --close-bg: #1e232b;
+
+    --accent: #4ade80;
+    --save: #2dd4bf;
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* Several rules below set an explicit `display`, which outranks the UA's
+   [hidden] rule and leaves supposedly hidden elements on screen — the match
+   count badge kept showing through the empty state that way. One guard for all
+   of them. */
+[hidden] { display: none !important; }
+
+html, body {
+  height: 100%;
+}
+
+body {
+  /* border-radius: 0, left border only — carried over from the spec. Under
+     Chrome's docking this line sits against the browser's own separator. */
+  border-radius: 0;
+  border-left: 1px solid var(--line);
+
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--surface);
+  color: var(--ink);
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- header -- */
+
+.header {
+  flex: 0 0 auto;              /* pinned */
+  padding: 12px var(--pad) 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mark {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.wordmark {
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+/* The match count the 48px collapse tab used to carry. */
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ mode --
+   The Local / AI verified switch. The whole point of the demo is that these
+   are two views of one query, so switching has to feel like a view change and
+   not a reload: both result sets are already in memory and the cards animate
+   between positions rather than being torn down. */
+
+.mode {
+  margin-top: 10px;
+}
+
+.switch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.switch-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.switch-opt svg { width: 11px; height: 11px; }
+
+.switch-opt[aria-checked="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+
+/* Gemini answered, so the AI side is the good state and says so in green. */
+#mode-ai[aria-checked="true"] { color: var(--exact); }
+
+.switch-opt:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+.mode-caption {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.mode-caption[data-kind="off"] { color: var(--colour); }
+
+.rescan {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.rescan:hover { color: var(--ink); border-color: var(--ink-3); }
+.rescan:active { transform: translateY(1px); }
+
+.viewing {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 8px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.viewing-img {
+  width: 38px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--line-2);
+  flex: 0 0 auto;
+}
+.viewing-text { min-width: 0; }
+
+.viewing-name {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.viewing-meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+/* --------------------------------------------------------------- results -- */
+
+.results {
+  flex: 1 1 auto;              /* the only scrolling region */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--pad);
+}
+
+.state {
+  padding: 28px 6px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.state-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.state-body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 30ch;
+  margin-inline: auto;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-width: var(--panel-w);
+}
+
+/* ------------------------------------------------------------------ card -- */
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  animation: rise 320ms cubic-bezier(.2, .7, .3, 1) backwards;
+}
+
+/* Staggered entrance. `backwards` so a card stays invisible through its delay. */
+.card:nth-child(1) { animation-delay: 0ms; }
+.card:nth-child(2) { animation-delay: 45ms; }
+.card:nth-child(3) { animation-delay: 90ms; }
+.card:nth-child(4) { animation-delay: 135ms; }
+.card:nth-child(5) { animation-delay: 180ms; }
+.card:nth-child(6) { animation-delay: 225ms; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Mid-switch the card list must not reflow around a card that is on its way
+   out, or the survivors would jump twice. Leavers are taken out of flow and
+   faded in place. */
+.card.is-leaving {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  max-width: var(--panel-w);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cards { position: relative; }
+
+/* A card already on screen must not replay its entrance animation when the
+   mode switches; FLIP moves it instead. */
+.card.is-settled { animation: none; }
+
+.card:hover { border-color: var(--ink-3); }
+
+.card-link {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.card-media {
+  flex: 0 0 78px;
+}
+
+/* Shown only if a bundled tile is missing. Images are local now, so in
+   normal operation this never renders. */
+.card-media[data-placeholder]::after {
+  content: attr(data-placeholder);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 104px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px dashed var(--line);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.card-img {
+  width: 78px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--surface-2);
+  display: block;
+}
+
+/* The spec put this over the image. At 78px wide, "SAME MODEL DIFFERENT
+   COLOUR" wrapped to three lines and buried the photo, so it sits above the
+   title instead — same three states, same wording, self-sized. */
+.badge {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+/* Local mode shows the raw score where AI mode shows a judgement. The local
+   ranker orders; it does not decide what a match "is", and the panel should
+   not imply otherwise. */
+.rawscore {
+  align-self: flex-start;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+.badge[data-type="exact"]  { background: var(--exact-bg);  color: var(--exact); }
+.badge[data-type="colour"] { background: var(--colour-bg); color: var(--colour); }
+.badge[data-type="close"]  { background: var(--close-bg);  color: var(--close); }
+
+.card-body {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.card-market {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-3);
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.market { font-weight: 600; color: var(--ink-2); }
+.dot { opacity: .5; }
+
+.card-price {
+  margin: 1px 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.price {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.saving {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--save);
+}
+.saving:empty { display: none; }
+
+.conf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.conf-track {
+  flex: 1 1 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.conf-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 420ms cubic-bezier(.2, .7, .3, 1);
+}
+
+.conf-label {
+  font-size: 10px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+.card-reason {
+  margin: 3px 0 0;
+  font-style: italic;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.debug {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  word-break: break-word;
+}
+
+/* ---------------------------------------------------------------- impact -- */
+
+.impact {
+  flex: 0 0 auto;              /* pinned */
+  padding: 10px var(--pad) 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.impact-lead {
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.impact-figures {
+  display: flex;
+  gap: 18px;
+}
+
+.figure {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.figure-value {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.figure-unit {
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+
+.impact-source {
+  margin: 6px 0 0;
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+/* ------------------------------------------------------------ narrow dock --
+   Not the spec's 900px overlay breakpoint — see the header comment. This is
+   here because the user can drag the side panel narrower than 380px. */
+
+@media (max-width: 320px) {
+  .card-media { flex-basis: 58px; }
+  .card-img { width: 58px; height: 78px; }
+  .card-media[data-placeholder]::after { width: 58px; height: 78px; }
+  .impact-figures { flex-direction: column; gap: 4px; }
+  .viewing-img { width: 32px; height: 42px; }
+}
+
+/* ------------------------------------------------------- reduced motion -- */
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+  .conf-fill { transition: none; }
+  .rescan:active { transform: none; }
+  * { scroll-behavior: auto; }
+}
+
+/* ---------------------------------------------------------------------------
+   Demo mode banner
+
+   Loud on purpose. It sits above everything, it cannot be dismissed, and it
+   names whether the AI half is a recording or a stand-in — the presenter has
+   to be able to tell at a glance, from the back of a room, which mode they are
+   in and what claim they are entitled to make about it.
+   --------------------------------------------------------------------------- */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: #b4541f;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: .2px;
+  font-weight: 600;
+}
+.demo-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd9a0;
+  box-shadow: 0 0 0 0 rgba(255, 217, 160, .8);
+  animation: demo-pulse 2s ease-out infinite;
+}
+.demo-text { flex: 1 1 auto; }
+.demo-text b { font-weight: 800; letter-spacing: .4px; }
+
+@keyframes demo-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 217, 160, .7); }
+  70%  { box-shadow: 0 0 0 7px rgba(255, 217, 160, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 217, 160, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-dot { animation: none; }
+}

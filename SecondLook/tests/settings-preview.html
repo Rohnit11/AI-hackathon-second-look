@@ -1,0 +1,126 @@
+<!doctype html>
+<!--
+  tests/settings-preview.html — the options page, without Chrome.
+
+  Loads the real settings/settings.html and settings/settings.js against a
+  stubbed service worker so the diagnostic dump can be read without burning a
+  Gemini call. Append a case to pick which failure to render:
+
+      ?case=worker    the service worker is running older code than the disk
+      ?case=stale     the bug that started this: probe category not in catalogue
+      ?case=404       model not available for the key
+      ?case=schema    400 on responseSchema, then a successful retry
+      ?case=thinking  200, MAX_TOKENS, thought tokens ate the budget
+      ?case=ok        a clean success
+
+      cd SecondLook && python3 -m http.server 8765
+      open http://localhost:8765/tests/settings-preview.html?case=thinking
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>SecondLook settings preview</title></head>
+<body>
+<script>
+const CASES = {
+  // Exactly what the old build replies: two keys, no diagnostics, no debug.
+  worker: { ok: false, reason: 'no candidates' },
+  stale: {
+    ok: false,
+    reason: 'The probe category "Women\'s Outerwear" is not in the catalogue. Covered: Denim, Knitwear, Outerwear, T-Shirts. No request was sent to Gemini.',
+    diagnostics: {
+      step: 'stopped: local ranker returned nothing', indexLoaded: true, indexSize: 290,
+      catalogueCategories: ['Denim', 'Knitwear', 'Outerwear', 'T-Shirts'],
+      model: 'gemini-3.6-flash', timeoutMs: 6000, apiKey: 'present, 39 chars, starts AIzaSy…',
+      probe: { name: 'Double breasted camel wool coat', brand: 'Zara', category: "Women's Outerwear", subcategory: 'Wool Coat', colour: 'Camel' },
+      localListingCount: 0, localListingIds: [],
+    },
+  },
+  404: {
+    ok: false, status: 404,
+    reason: 'model "gemini-3.6-flash" not found for this key: models/gemini-3.6-flash is not found for API version v1beta — try gemini-2.5-flash',
+    diagnostics: { step: 'done', indexSize: 290, model: 'gemini-3.6-flash', apiKey: 'present, 39 chars, starts AIzaSy…', localListingCount: 3, localListingIds: ['dl-302', 'ls-0134', 'ls-0019'] },
+    debug: {
+      model: 'gemini-3.6-flash', listingCount: 3, listingIds: ['dl-302', 'ls-0134', 'ls-0019'], ms: 240,
+      attempts: [{
+        rung: 'full', endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent',
+        method: 'POST', headerNames: ['content-type', 'x-goog-api-key'],
+        generationConfig: { temperature: 0, maxOutputTokens: 2048, responseMimeType: 'application/json', responseSchema: { type: 'ARRAY' }, thinkingConfig: { thinkingBudget: 0 } },
+        promptText: 'You are helping a shopper decide…\n\nPRODUCT:\n{"name":"Double breasted camel wool coat","brand":"Zara"}\n\nCANDIDATE LISTINGS:\n[{"id":"dl-302","title":"Zara camel oversized coat, wool blend, mens L"}]',
+        requestBody: { contents: [{ role: 'user', parts: [{ text: '…' }] }], generationConfig: { temperature: 0, maxOutputTokens: 8192, thinkingConfig: { thinkingLevel: 'MINIMAL' } } },
+        promptBytes: 1840, ms: 238, httpStatus: 404, httpStatusText: 'Not Found',
+        finishReason: null, partCount: 0, promptFeedback: null, safetyRatings: null, usageMetadata: null, modelVersion: null,
+        rawBody: '{\n  "error": {\n    "code": 404,\n    "message": "models/gemini-3.6-flash is not found for API version v1beta, or is not supported for generateContent.",\n    "status": "NOT_FOUND"\n  }\n}',
+      }],
+    },
+  },
+  schema: {
+    ok: true, ms: 910, verdicts: [{ id: 'dl-302', match_type: 'EXACT_MATCH', confidence: 0.94, reason: 'Same camel Zara wool coat, barely worn' }],
+    diagnostics: { step: 'done', indexSize: 290, model: 'gemini-3.6-flash', apiKey: 'present, 39 chars, starts AIzaSy…', localListingCount: 3 },
+    debug: {
+      model: 'gemini-3.6-flash', listingCount: 3, listingIds: ['dl-302', 'ls-0134', 'ls-0019'], ms: 910,
+      parsedArrayLength: 3, sanitisedLength: 3, droppedByValidator: 0,
+      attempts: [
+        { rung: 'full', endpoint: '…:generateContent', generationConfig: { responseSchema: { type: 'ARRAY' }, thinkingLevel: 'low' }, promptBytes: 1840, ms: 190, httpStatus: 400, httpStatusText: 'Bad Request', finishReason: null, partCount: 0, promptFeedback: null, safetyRatings: null, usageMetadata: null,
+          rawBody: '{\n  "error": {\n    "code": 400,\n    "message": "Invalid JSON payload received. Unknown name \\"responseSchema\\" at \'generation_config\'.",\n    "status": "INVALID_ARGUMENT"\n  }\n}' },
+        { rung: 'no-schema', endpoint: '…:generateContent', generationConfig: { temperature: 0, maxOutputTokens: 8192, thinkingConfig: { thinkingLevel: 'MINIMAL' } }, promptBytes: 1790, ms: 715, httpStatus: 200, httpStatusText: 'OK', finishReason: 'STOP', partCount: 1, promptFeedback: null, safetyRatings: [], usageMetadata: { promptTokenCount: 612, candidatesTokenCount: 148, thoughtsTokenCount: 0, totalTokenCount: 760 }, modelVersion: 'gemini-3.6-flash',
+          rawBody: '{\n  "candidates": [ { "content": { "parts": [ { "text": "[{\\"id\\":\\"dl-302\\",…}]" } ] }, "finishReason": "STOP" } ],\n  "usageMetadata": { "promptTokenCount": 612, "candidatesTokenCount": 148, "totalTokenCount": 760 }\n}' },
+      ],
+    },
+  },
+  thinking: {
+    ok: false,
+    reason: 'finishReason MAX_TOKENS with no text — the 2048 thought tokens used the whole 2048-token budget',
+    diagnostics: { step: 'done', indexSize: 290, model: 'gemini-3.6-flash', apiKey: 'present, 39 chars, starts AIzaSy…', localListingCount: 3 },
+    debug: {
+      model: 'gemini-3.6-flash', listingCount: 3, listingIds: ['dl-302', 'ls-0134', 'ls-0019'], ms: 3100,
+      attempts: [{ rung: 'full', endpoint: '…:generateContent', generationConfig: { temperature: 0, maxOutputTokens: 8192, thinkingConfig: { thinkingLevel: 'MINIMAL' } }, promptBytes: 1840, ms: 3098, httpStatus: 200, httpStatusText: 'OK', finishReason: 'MAX_TOKENS', partCount: 0, promptFeedback: null, safetyRatings: [], usageMetadata: { promptTokenCount: 612, thoughtsTokenCount: 8192, totalTokenCount: 8804 }, modelVersion: 'gemini-3.6-flash',
+        rawBody: '{\n  "candidates": [ { "content": { "parts": [] }, "finishReason": "MAX_TOKENS", "safetyRatings": [] } ],\n  "usageMetadata": { "promptTokenCount": 612, "thoughtsTokenCount": 8192, "totalTokenCount": 8804 },\n  "modelVersion": "gemini-3.6-flash"\n}' }],
+    },
+  },
+};
+CASES.ok = CASES.schema;
+
+globalThis.chrome = {
+  runtime: {
+    getManifest: () => ({ version: '0.2.1' }),
+    sendMessage: async (msg) => {
+      const which = new URLSearchParams(location.search).get('case') ?? 'thinking';
+
+      if (msg.type === 'SL_WORKER_INFO') {
+        // The 'worker' case simulates a build that has no such handler: the
+        // port closes with no reply and sendMessage rejects. That rejection is
+        // the whole point — an old worker cannot be asked whether it is old.
+        if (which === 'worker') {
+          throw new Error('The message port closed before a response was received.');
+        }
+        return {
+          version: '0.2.1',
+          freshness: { startedAt: new Date().toISOString(), atStartup: '8b72e5d1', onDisk: '8b72e5d1', stale: false },
+        };
+      }
+
+      if (msg.type === 'SL_GET_SETTINGS') {
+        return { apiKey: '', model: 'gemini-3.6-flash', timeoutMs: 6000, enabled: true, fileKeyPresent: false };
+      }
+      if (msg.type === 'SL_TEST_GEMINI') return CASES[which] ?? CASES.thinking;
+      return { ok: true };
+    },
+  },
+  storage: { local: { get: async () => ({}), set: async () => {} } },
+};
+</script>
+<script>
+  fetch('../settings/settings.html', { cache: 'no-store' })
+    .then((r) => r.text())
+    .then((html) => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      document.head.insertAdjacentHTML('beforeend', [...doc.head.querySelectorAll('style')].map((s) => s.outerHTML).join(''));
+      document.body.innerHTML = doc.body.innerHTML;
+      const s = document.createElement('script');
+      s.type = 'module';
+      s.src = '../settings/settings.js?v=' + Date.now();
+      document.body.appendChild(s);
+      setTimeout(() => document.getElementById('test')?.click(), 200);
+    });
+</script>
+</body>
+</html>

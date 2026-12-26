@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecondLook</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+
+<header class="header" id="header">
+  <!-- Demo-mode banner. Deliberately the first thing in the header, above the
+       wordmark, with no dismiss control: presenting from frozen data by
+       accident is the failure this whole mode exists to prevent. -->
+  <div class="demo-banner" id="demo-banner" role="status" hidden>
+    <span class="demo-dot" aria-hidden="true"></span>
+    <span class="demo-text" id="demo-text"></span>
+  </div>
+
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4a8 8 0 1 0 7.4 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M13.6 3.2 19.8 5.4 17.6 11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="wordmark">SecondLook</span>
+    <span class="count" id="count" hidden>0</span>
+    <button class="rescan" id="rescan" type="button" title="Re-read this page">Rescan</button>
+  </div>
+
+  <div class="mode" id="mode" hidden>
+    <div class="switch" role="radiogroup" aria-label="Ranking mode">
+      <button class="switch-opt" id="mode-local" type="button" role="radio" aria-checked="false">Local</button>
+      <button class="switch-opt" id="mode-ai" type="button" role="radio" aria-checked="true">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 10.6 4.1 8.2l-1 1L6.5 12.6l6.4-6.4-1-1z" fill="currentColor"/></svg>
+        AI verified
+      </button>
+    </div>
+    <p class="mode-caption" id="mode-caption"></p>
+  </div>
+
+  <div class="viewing" id="viewing" hidden>
+    <img class="viewing-img" id="viewing-img" alt="">
+    <div class="viewing-text">
+      <p class="viewing-name" id="viewing-name"></p>
+      <p class="viewing-meta" id="viewing-meta"></p>
+    </div>
+  </div>
+</header>
+
+<main class="results" id="results" tabindex="-1">
+  <div class="state" id="state">
+    <p class="state-title" id="state-title">Reading the page…</p>
+    <p class="state-body" id="state-body">Looking for a product on this tab.</p>
+  </div>
+  <ul class="cards" id="cards" hidden></ul>
+  <p class="debug" id="debug" hidden></p>
+</main>
+
+<footer class="impact" id="impact" hidden>
+  <p class="impact-lead">Buying one of these instead of new avoids roughly</p>
+  <div class="impact-figures">
+    <div class="figure">
+      <span class="figure-value" id="co2">—</span>
+      <span class="figure-unit">kg CO<sub>2</sub>e</span>
+    </div>
+    <div class="figure">
+      <span class="figure-value" id="water">—</span>
+      <span class="figure-unit">litres of water</span>
+    </div>
+  </div>
+  <p class="impact-source" id="impact-source"></p>
+</footer>
+
+<template id="card-template">
+  <li class="card">
+    <a class="card-link" target="_blank" rel="noreferrer noopener">
+      <div class="card-media">
+        <img class="card-img" alt="" loading="lazy">
+      </div>
+      <div class="card-body">
+        <span class="badge"></span>
+        <span class="rawscore"></span>
+        <p class="card-title"></p>
+        <p class="card-market"><span class="market"></span><span class="dot">·</span><span class="condition"></span></p>
+        <p class="card-price">
+          <span class="price"></span>
+          <span class="saving"></span>
+        </p>
+        <div class="conf">
+          <div class="conf-track"><div class="conf-fill"></div></div>
+          <span class="conf-label"></span>
+        </div>
+        <p class="card-reason"></p>
+      </div>
+    </a>
+  </li>
+</template>
+
+<script type="module" src="panel.js"></script>
+</body>
+</html>

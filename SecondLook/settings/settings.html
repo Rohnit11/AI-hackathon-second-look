@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecondLook settings</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: #101216; --ink-2: #4a5058; --ink-3: #7b828c;
+    --surface: #ffffff; --surface-2: #f6f7f9; --line: #e3e6ea;
+    --accent: #16a34a; --bad: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #eef1f5; --ink-2: #a7aeb8; --ink-3: #7c848f;
+      --surface: #101216; --surface-2: #181b21; --line: #262a31;
+      --accent: #4ade80; --bad: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px; background: var(--surface); color: var(--ink);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { margin: 0 0 26px; color: var(--ink-3); font-size: 13px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 0 0 5px; }
+  .hint { margin: 5px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+  .hint a { color: inherit; }
+  .field { margin-bottom: 20px; }
+  input[type="text"], input[type="password"], input[type="number"] {
+    width: 100%; padding: 8px 10px; font: inherit; font-size: 13px;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: var(--surface-2); color: var(--ink);
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 13px; }
+  .check input { width: auto; }
+  button {
+    font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px;
+    border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06130b; }
+  button:active { transform: translateY(1px); }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 26px; }
+  .status { font-size: 12.5px; min-height: 1.5em; margin-left: 2px; }
+  .status[data-kind="ok"] { color: var(--accent); }
+  .status[data-kind="bad"] { color: var(--bad); }
+  .status[data-kind="busy"] { color: var(--ink-3); }
+  pre {
+    margin: 14px 0 0; padding: 10px 12px; background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 7px;
+    font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+    color: var(--ink-2); max-height: 460px; overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre
+  hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+  .note { font-size: 12.5px; color: var(--ink-3); line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SecondLook</h1>
+  <p class="sub">Matching always runs locally. Gemini only re-ranks and rewrites the reason lines — if it fails, you get the local result and no “Verified by AI” mark.</p>
+
+  <div class="field">
+    <label for="key">Gemini API key</label>
+    <div class="row">
+      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+      <button id="reveal" type="button">Show</button>
+    </div>
+    <p class="hint">Free tier, no card: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer noopener">aistudio.google.com/apikey</a>. Stored in this browser’s extension storage, sent only to generativelanguage.googleapis.com.</p>
+    <p class="hint" id="file-key"></p>
+  </div>
+
+  <div class="field">
+    <label for="model">Model</label>
+    <input id="model" type="text" spellcheck="false" placeholder="gemini-3.6-flash">
+    <p class="hint" id="model-hint">Leave blank to use <code>gemini-3.6-flash</code>. If your key’s free tier does not cover it, Test will say so.</p>
+  </div>
+
+  <div class="field">
+    <label for="timeout">Timeout (ms)</label>
+    <input id="timeout" type="number" min="1000" max="30000" step="500">
+    <p class="hint">The panel already shows local results before this call returns. Short is better.</p>
+  </div>
+
+  <div class="field">
+    <label class="check"><input id="enabled" type="checkbox"> Use Gemini when a key is available</label>
+    <p class="hint">Turn this off to force the purely local ranking without deleting the key.</p>
+
+    <label class="check"><input id="demo-mode" type="checkbox"> <strong>Demo mode</strong> — serve frozen results for the demo pages</label>
+    <p class="hint" id="demo-hint">
+      Replaces live matching and Gemini with a recorded set for the eight demo
+      pages, so nothing on stage depends on the network. Both sides of the
+      Local / AI toggle are frozen, so the toggle still works.
+      The extension icon shows a <code>DEMO</code> badge and the panel shows a
+      banner the whole time it is on.
+    </p>
+  </div>
+
+  <div class="actions">
+    <button id="save" class="primary" type="button">Save</button>
+    <button id="test" type="button">Test</button>
+    <button id="copy" type="button" hidden>Copy</button>
+    <span class="status" id="status"></span>
+  </div>
+
+  <pre id="output" hidden></pre>
+
+  <hr>
+  <p class="note">A test sends one small request with a made-up coat and three real listings from the bundled catalogue, and prints everything: the exact URL, the full request body including the prompt, then HTTP status, the raw response body, promptFeedback, finishReason, safetyRatings and usageMetadata. The same output also goes to the service worker console.</p>
+  <p class="note"><strong>Test can fail while the panel works.</strong> The panel caches its verdicts per product and waits at least a few seconds between calls; Test deliberately does neither, so it always spends a fresh request. If the panel is showing AI results from cache, a rate-limited key only shows up here.</p>
+</main>
+<script type="module" src="settings.js"></script>
+</body>
+</html>

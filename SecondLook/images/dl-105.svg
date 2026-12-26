@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 208" width="156" height="208" role="img" aria-label="Mango Flare Jeans, Indigo">
+<style>.b{font:600 9px system-ui,sans-serif;fill:#d6dade;letter-spacing:.9px}.t{font:700 12px system-ui,sans-serif;fill:#ffffff;letter-spacing:.3px}.c{font:400 8px system-ui,sans-serif;fill:#d6dade}</style>
+<rect width="156" height="208" fill="#2e3a5c"/>
+<rect x=".5" y=".5" width="155" height="207" fill="none" stroke="#ffffff" stroke-opacity=".14"/>
+<text x="12" y="24" class="b">MANGO</text>
+<text x="12" y="150" class="t">FLARE JEANS</text>
+<text x="12" y="169" class="c">Indigo</text>
+</svg>
